@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz d'Amour pour Kassy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0a;
+            color: #e5e5e7;
+            overflow: hidden;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .luxury-card {
+            font-family: 'Cormorant Garamond', serif;
+            background: rgba(10, 10, 10, 0.95);
+            border: 1px solid #f9a8d4;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.8), inset 0 0 8px rgba(249, 168, 212, 0.2);
+            z-index: 20;
+            padding: clamp(0.8rem, 4vw, 1.2rem);
+            max-width: clamp(18rem, 85vw, 26rem);
+            width: 100%;
+            animation: fadeInCard 1s ease-out;
+        }
+        @keyframes fadeInCard {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .accent-rose {
+            color: #f9a8d4;
+            text-shadow: 0 0 4px rgba(249, 168, 212, 0.3);
+        }
+        .floating-words {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .word {
+            position: absolute;
+            color: #f9a8d4;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1.2rem, 2.8vw, 1.8rem);
+            white-space: nowrap;
+            animation: float-word 10s linear infinite, sparkle 1.1s infinite;
+            filter: blur(0.3px);
+            user-select: none;
+        }
+        @keyframes float-word {
+            0% { transform: translate(0, 100vh); }
+            100% { transform: translate(0, -100vh); }
+        }
+        @keyframes float-diagonal {
+            0% { transform: translate(-15vw, 100vh); }
+            100% { transform: translate(15vw, -100vh); }
+        }
+        @keyframes float-curved {
+            0% { transform: translate(0, 100vh); }
+            100% { transform: translate(calc(15vw * var(--direction)), -100vh); }
+        }
+        @keyframes sparkle {
+            0%, 100% { opacity: 0.45; filter: brightness(1) blur(0.3px); }
+            50% { opacity: 0.7; filter: brightness(2.2) blur(0.3px); }
+        }
+        .title-glow {
+            animation: glow 1.5s infinite ease-in-out;
+        }
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 3px rgba(249, 168, 212, 0.2); }
+            50% { text-shadow: 0 0 10px rgba(249, 168, 212, 0.5); }
+        }
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.92);
+        }
+        .modal-content {
+            background: rgba(10, 10, 10, 0.95);
+            border: 1px solid #f9a8d4;
+            border-radius: 1rem;
+            animation: pop-in 0.5s ease-out;
+            max-width: clamp(16rem, 75vw, 20rem);
+            padding: clamp(0.8rem, 3vw, 1rem);
+        }
+        @keyframes pop-in {
+            0% { opacity: 0; transform: scale(0.9) rotate(2deg); }
+            50% { transform: scale(1.05) rotate(-2deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        .question-zoom {
+            animation: bounce-in 0.6s ease-out;
+        }
+        @keyframes bounce-in {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            50% { transform: scale(1.05) translateY(-5px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-3px, 0); }
+            50% { transform: translate(3px, 0); }
+            75% { transform: translate(-3px, 0); }
+        }
+        .choice-button {
+            background: #1a1a1a;
+            border: 1px solid #f9a8d4;
+            color: #e5e5e7;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
+            text-align: left;
+            font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+        }
+        .choice-button:hover {
+            background: #f9a8d4;
+            color: #0a0a0a;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(249, 168, 212, 0.5);
+        }
+        .choice-button:active {
+            transform: scale(1.03);
+        }
+        .choice-button.selected {
+            background: #f9a8d4;
+            color: #0a0a0a;
+            box-shadow: 0 0 12px rgba(249, 168, 212, 0.7);
+        }
+        .action-button {
+            transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
+        }
+        .action-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 12px rgba(249, 168, 212, 0.5);
+        }
+        .action-button:active {
+            transform: scale(1.03);
+        }
+        @media (max-width: 480px) {
+            h1 {
+                font-size: clamp(1.5rem, 5vw, 1.8rem);
+            }
+            .word {
+                font-size: clamp(0.9rem, 2.2vw, 1.2rem);
+            }
+            button, input {
+                font-size: clamp(0.7rem, 2.2vw, 0.8rem);
+                color: #e5e5e7;
+            }
+            .luxury-card {
+                padding: clamp(0.6rem, 2.5vw, 1rem);
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+    <div id="floating-words" class="floating-words"></div>
+    <div id="intro-screen" class="absolute inset-0 bg-black flex flex-col items-center justify-center z-50 px-4">
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold accent-rose title-glow font-[Cormorant Garamond] mb-4 text-center">Quiz d'Amour pour Kassy</h1>
+        <p class="text-xs sm:text-sm text-gray-300 italic mb-2 text-center">Découvre la magie de ton cœur ! 💖</p>
+        <p id="player-count" class="text-xs sm:text-sm text-rose-400 font-semibold mb-2 text-center">0 personne(s) ont joué au Quiz d’Amour pour Kassy !</p>
+        <p id="continue-message" class="text-xs sm:text-sm text-gray-400 italic mb-4 text-center hidden">Ton aventure continue, poursuis ou recommence !</p>
+        <input type="text" id="player-name-input" class="p-2 bg-gray-950 border border-rose-400 text-rose-300 rounded-lg text-xs sm:text-sm placeholder-gray-500 mb-4 w-full max-w-xs" placeholder="Ton prénom..." required aria-label="Entrez votre prénom">
+        <div class="flex flex-col sm:flex-row gap-2">
+            <button id="start-game-button" class="bg-rose-400 text-black font-semibold py-2 px-6 rounded-full text-xs sm:text-sm hover:bg-rose-500 action-button shadow-rose-300/50 hover:shadow-rose-400/50" disabled aria-label="Lancer le quiz" role="button">
+                Lancer la Magie
+            </button>
+            <button id="continue-game-button" class="bg-gray-700 text-gray-300 font-semibold py-2 px-6 rounded-full text-xs sm:text-sm hover:bg-gray-600 action-button hidden" aria-label="Continuer le quiz" role="button">
+                Continuer
+            </button>
+            <button id="reset-game-button" class="bg-gray-700 text-gray-300 font-semibold py-2 px-6 rounded-full text-xs sm:text-sm hover:bg-gray-600 action-button hidden" aria-label="Recommencer le quiz" role="button">
+                Recommencer
+            </button>
+        </div>
+    </div>
+    <div id="game-container" class="luxury-card transition-all duration-500 opacity-0">
+        <header class="text-center mb-4">
+            <h1 class="text-md sm:text-lg font-bold accent-rose title-glow font-[Cormorant Garamond]">
+                Quiz d'Amour pour Kassy
+            </h1>
+            <p class="text-xs sm:text-sm text-gray-400">Trouve ta vibe, <span id="player-name"></span> ! 💕</p>
+            <div class="mt-2">
+                <span id="progress-text" class="text-xs sm:text-sm font-semibold text-rose-400">
+                    Question : 0/15
+                </span>
+                <div class="w-full bg-gray-900 rounded-full h-1 mt-1">
+                    <div id="progress-bar" class="bg-rose-400 h-1 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+        <div id="question-section" class="question-zoom">
+            <h2 id="question-title" class="text-xs sm:text-sm font-semibold text-gray-200 mb-2 text-center font-[Cormorant Garamond]"></h2>
+            <p id="question-text" class="text-xs sm:text-sm text-gray-400 mb-3 text-center italic"></p>
+            <div id="choices-container" class="flex flex-col space-y-2"></div>
+            <button id="submit-answer" class="bg-rose-400 text-black font-semibold py-1.5 rounded-lg hover:bg-rose-500 action-button text-xs sm:text-sm mt-3 disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Valider la réponse" role="button">
+                Valider 💗
+            </button>
+            <button id="skip-button" class="bg-gray-700 text-gray-300 font-semibold py-1.5 rounded-lg hover:bg-gray-600 action-button text-xs sm:text-sm mt-2" aria-label="Passer la question" role="button">
+                Passer
+            </button>
+        </div>
+    </div>
+    <div id="feedback-modal" class="fixed inset-0 hidden items-center justify-center z-50 modal-backdrop px-2">
+        <div id="modal-content" class="p-4 sm:p-5 text-center modal-content">
+            <h3 id="modal-title" class="text-sm sm:text-md font-semibold accent-rose font-[Cormorant Garamond] mb-2"></h3>
+            <p id="modal-message" class="text-xs sm:text-sm text-gray-300 mb-3"></p>
+            <div class="flex flex-col sm:flex-row gap-2 justify-center">
+                <button id="modal-close-button" class="bg-rose-400 text-black font-semibold py-1.5 px-4 rounded-lg hover:bg-rose-500 action-button text-xs sm:text-sm" aria-label="Continuer ou partager" role="button">
+                    Continuer 💞
+                </button>
+                <button id="modal-restart-button" class="bg-gray-700 text-gray-300 font-semibold py-1.5 px-4 rounded-lg hover:bg-gray-600 action-button text-xs sm:text-sm hidden" aria-label="Recommencer la partie" role="button">
+                    Recommencer la partie
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            // Gestion sécurisée des sons
+            function playAudio(audio) {
+                if (!audio) return;
+                audio.currentTime = 0;
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.warn('Erreur lors de la lecture audio:', error);
+                    });
+                }
+            }
+
+            // Sons (commentés pour éviter l'erreur, remplacez par des fichiers réels)
+            // const clickSound = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
+            // const winSound = new Audio('data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
+            // Exemple avec fichiers réels
+            // const clickSound = new Audio('/sounds/click.wav');
+            // const winSound = new Audio('/sounds/win.wav');
+
+            // Particules
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            class Particle {
+                constructor(x, y, type) {
+                    this.x = Math.min(Math.max(x, 10), canvas.width - 10);
+                    this.y = Math.min(Math.max(y, 10), canvas.height - 10);
+                    this.type = type;
+                    this.size = Math.random() * 13 + 3;
+                    this.speedX = Math.random() * 1.5 - 0.75;
+                    this.speedY = Math.random() * 2 + 0.5;
+                    this.opacity = Math.random() * 0.3 + 0.7;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.spin = Math.random() * 0.03 - 0.015;
+                    this.lifespan = 75;
+                    this.color = ['#f9a8d4', '#ffdbed', '#fff3cd', '#ffcc99'][Math.floor(Math.random() * 4)];
+                }
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = this.opacity;
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+                    ctx.fillStyle = this.color;
+                    if (this.type === 'heart') {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -this.size * 0.3);
+                        ctx.bezierCurveTo(-this.size * 0.5, -this.size * 0.5, -this.size, 0, 0, this.size);
+                        ctx.bezierCurveTo(this.size, 0, this.size * 0.5, -this.size * 0.5, 0, -this.size * 0.3);
+                        ctx.fill();
+                    } else if (this.type === 'star') {
+                        ctx.beginPath();
+                        for (let i = 0; i < 5; i++) {
+                            ctx.lineTo(Math.cos((18 + i * 72) / 180 * Math.PI) * this.size, -Math.sin((18 + i * 72) / 180 * Math.PI) * this.size);
+                            ctx.lineTo(Math.cos((54 + i * 72) / 180 * Math.PI) * this.size * 0.5, -Math.sin((54 + i * 72) / 180 * Math.PI) * this.size * 0.5);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (this.type === 'bolt') {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -this.size);
+                        ctx.lineTo(this.size * 0.3, 0);
+                        ctx.lineTo(0, this.size);
+                        ctx.lineTo(-this.size * 0.3, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, this.size * 0.5, this.size * 0.2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    this.angle += this.spin;
+                    this.opacity -= 0.006;
+                    this.lifespan--;
+                    this.x = Math.min(Math.max(this.x, 10), canvas.width - 10);
+                    this.y = Math.min(Math.max(this.y, 10), canvas.height - 10);
+                    this.draw();
+                }
+            }
+
+            function triggerConfetti(count) {
+                if (particles.length > 80) return;
+                for (let i = 0; i < Math.min(count, 30); i++) {
+                    const x = Math.random() * (canvas.width - 20) + 10;
+                    const y = Math.random() * (canvas.height - 20) + 10;
+                    particles.push(new Particle(
+                        x,
+                        y,
+                        Math.random() > 0.7 ? 'star' : Math.random() > 0.4 ? 'heart' : Math.random() > 0.2 ? 'bolt' : 'petal'
+                    ));
+                }
+            }
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles = particles.filter(p => p.opacity > 0 && p.lifespan > 0);
+                particles.forEach(p => p.update());
+                requestAnimationFrame(animateParticles);
+            }
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            animateParticles();
+
+            // Mots flottants
+            function initFloatingWords() {
+                const words = ['Magie', 'Amour', 'Étoile', 'Cœur', 'Passion', 'Bravoure', 'Sincérité', 'Bonheur', 'Rêve', 'Force', 'Éclat', 'Vérité', 'Harmonie', 'Lune', 'Flamme'];
+                const floatingWords = document.getElementById('floating-words');
+                floatingWords.innerHTML = '';
+                for (let i = 0; i < 15; i++) {
+                    const word = document.createElement('div');
+                    word.className = 'word';
+                    word.textContent = words[Math.floor(Math.random() * words.length)];
+                    word.style.left = `${Math.random() * 90 + 5}%`;
+                    word.style.animationDelay = `${Math.random() * -10}s`;
+                    word.style.color = ['#f9a8d4', '#ffdbed', '#fff3cd', '#ffcc99'][Math.floor(Math.random() * 4)];
+                    const trajectory = Math.random();
+                    word.style.animationName = trajectory < 0.4 ? 'float-word' : trajectory < 0.7 ? 'float-diagonal' : 'float-curved';
+                    word.style.setProperty('--direction', Math.random() < 0.5 ? 1 : -1);
+                    floatingWords.appendChild(word);
+                }
+            }
+
+            // Questions
+            const questionSeries = {
+                A: [
+                    {
+                        type: 'qcm',
+                        question: "Ton moment préféré avec quelqu’un que t’aimes ?",
+                        choices: [
+                            { text: "Un moment chill à parler", value: "chaleureuse", advice: "T’es une âme qui tisse des liens profonds, [Nom] ! Continue, t’es un rayon de soleil ! ☀️" },
+                            { text: "Une aventure ou un défi ensemble", value: "aventurière", advice: "T’as une énergie qui décoiffe, [Nom] ! Trouve quelqu’un qui suit ta vibe ! 🚀" },
+                            { text: "Un instant romantique", value: "romantique", advice: "Ton cœur vibre pour la magie, [Nom] ! C’est ta force, fais-la briller ! 💖" },
+                            { text: "J’ai du mal à me lancer", value: "insecure", advice: "T’inquiète, [Nom] ! Chaque pas compte, t’es déjà une star ! 🌟" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Ton premier amour, ça te rappelle quoi ?",
+                        choices: [
+                            { text: "Un souvenir qui fait sourire", value: "romantique", advice: "T’es un cœur tendre, [Nom] ! Ces souvenirs sont des pépites ! 😊" },
+                            { text: "Une leçon pour avancer", value: "indépendante", advice: "T’as grandi à fond, [Nom] ! Ta force inspire tout le monde ! 💪" },
+                            { text: "Un rêve qu’on veut revivre", value: "rêveuse", advice: "Rêver, c’est ton truc, [Nom] ! L’avenir te réserve des surprises ! ✨" },
+                            { text: "Un peu de stress, c’était intense", value: "insecure", advice: "C’est OK, [Nom] ! Prends ton temps, t’es plus fort que tu crois ! 🌈" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Si tu vois un ex, tu fais quoi ?",
+                        choices: [
+                            { text: "Un coucou rapide et je passe", value: "indépendante", advice: "T’as une classe folle, [Nom] ! Tu traces ta route comme un boss ! 🏆" },
+                            { text: "Je discute, ça reste cool", value: "chaleureuse", advice: "Ta vibe positive cartonne, [Nom] ! T’es un pro de la coolitude ! 😎" },
+                            { text: "Je passe sans rien dire", value: "prudente", advice: "Tu protèges ta paix, [Nom] ! C’est une force, continue ! 🕊️" },
+                            { text: "Ça me trouble, je doute", value: "insecure", advice: "Pas de panique, [Nom] ! Ton cœur brille, l’avenir est à toi ! 💕" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Qu’est-ce qui t’attire le plus chez quelqu’un ?",
+                        choices: [
+                            { text: "Une énergie qui booste", value: "aventurière", advice: "T’aimes les vibes qui pètent, [Nom] ! Trouve ton acolyte d’aventure ! 🚴" },
+                            { text: "Un cœur sincère", value: "chaleureuse", advice: "La sincérité, c’est ton kiff, [Nom] ! T’es une pépite rare ! 💖" },
+                            { text: "Une écoute qui rassure", value: "romantique", advice: "Tu cherches du profond, [Nom] ! Les vraies connexions, c’est toi ! 😊" },
+                            { text: "Je doute souvent de mes choix", value: "insecure", advice: "Fais-toi confiance, [Nom] ! T’es déjà une légende ! 🌟" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Comment tu prouves ton amour ?",
+                        choices: [
+                            { text: "En étant toujours là", value: "fidèle", advice: "Ta loyauté est en or, [Nom] ! T’es un roc pour ceux que t’aimes ! 💎" },
+                            { text: "Des mots qui viennent du cœur", value: "romantique", advice: "Tes mots font fondre, [Nom] ! Continue, c’est magique ! 💌" },
+                            { text: "Des gestes simples mais vrais", value: "chaleureuse", advice: "Ta chaleur fait vibrer, [Nom] ! T’es un soleil ! ☀️" },
+                            { text: "J’ai peur de mal faire", value: "insecure", advice: "T’es déjà top, [Nom] ! Un sourire, et tu fais des miracles ! 😊" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Après une rupture, tu fais quoi ?",
+                        choices: [
+                            { text: "Je me recentre sur moi", value: "indépendante", advice: "T’es un warrior, [Nom] ! Prendre soin de toi, c’est la clé ! 💪" },
+                            { text: "Je parle à mes potes", value: "chaleureuse", advice: "Tes amis, c’est ta force, [Nom] ! Partager, c’est guérir ! 🤗" },
+                            { text: "Je rêve d’un nouveau départ", value: "rêveuse", advice: "Ton espoir est magique, [Nom] ! L’amour viendra, sois patient ! ✨" },
+                            { text: "Je me sens perdu", value: "insecure", advice: "C’est dur, [Nom] ! Note tes forces ou parle à un pote, t’es incroyable ! 🌈" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Quelqu’un te plaît, tu fais quoi ?",
+                        choices: [
+                            { text: "Je vais lui parler direct", value: "chaleureuse", advice: "T’as un courage de ouf, [Nom] ! Ta vibe fait craquer ! 😎" },
+                            { text: "J’attends un signe clair", value: "prudente", advice: "Ta patience est une force, [Nom] ! Un petit pas, et ça décolle ! 🚀" },
+                            { text: "Je garde ça pour moi", value: "rêveuse", advice: "Rêver, c’est beau, [Nom] ! Ose un geste, ça peut marcher ! ✨" },
+                            { text: "Je bloque, trop de stress", value: "insecure", advice: "Respire, [Nom] ! T’es une star, un sourire et t’es lancé ! 💖" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Ton amour idéal, c’est quoi ?",
+                        choices: [
+                            { text: "Un lien fort et sincère", value: "fidèle", advice: "Tu cherches du solide, [Nom] ! T’es un roc, continue ! 💎" },
+                            { text: "Une passion qui secoue", value: "romantique", advice: "Ta passion fait des étincelles, [Nom] ! Équilibre avec du calme ! 🔥" },
+                            { text: "Des aventures à partager", value: "aventurière", advice: "T’aimes l’action, [Nom] ! Trouve ton binôme de feu ! 🚴" },
+                            { text: "J’ai peur de pas trouver", value: "insecure", advice: "L’amour viendra, [Nom] ! T’es une étoile, crois en toi ! 🌟" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Une dispute avec quelqu’un que t’aimes ?",
+                        choices: [
+                            { text: "Je discute pour régler ça", value: "prudente", advice: "Ta sagesse déchire, [Nom] ! Continue de parler calmement ! 🕊️" },
+                            { text: "Je pardonne vite", value: "chaleureuse", advice: "Ton cœur généreux est rare, [Nom] ! T’es une pépite ! 🤗" },
+                            { text: "Je m’énerve, puis je calme", value: "impulsive", advice: "Respire un coup, [Nom] ! Tu gères avec douceur ! 🔥" },
+                            { text: "Je me ferme, je doute", value: "insecure", advice: "C’est OK, [Nom] ! Ose parler, t’es plus fort que tu crois ! 💖" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Qu’est-ce qui te fait kiffer en amour ?",
+                        choices: [
+                            { text: "Les moments simples à deux", value: "chaleureuse", advice: "T’es un trésor, [Nom] ! Ces moments sont les plus forts ! ☀️" },
+                            { text: "Imaginer un avenir ensemble", value: "rêveuse", advice: "Tes rêves sont puissants, [Nom] ! Avance pas à pas ! ✨" },
+                            { text: "Une connexion profonde", value: "romantique", advice: "Ton cœur cherche le vrai, [Nom] ! C’est magnifique, continue ! 💖" },
+                            { text: "J’ai peur que ça s’arrête", value: "insecure", advice: "L’amour grandit doucement, [Nom] ! T’es assez, crois en toi ! 🌟" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Ton idée d’un rendez-vous parfait ?",
+                        choices: [
+                            { text: "Une soirée sous les étoiles", value: "romantique", advice: "Ton cœur adore la magie, [Nom] ! Rêve grand, t’es une étoile ! 🌌" },
+                            { text: "Une aventure pleine d’adrénaline", value: "aventurière", advice: "T’aimes l’action, [Nom] ! Partage cette énergie ! 🚀" },
+                            { text: "Un moment calme à discuter", value: "prudente", advice: "Ta simplicité est précieuse, [Nom] ! Les vrais liens naissent là ! 😊" },
+                            { text: "J’ai peur de pas être à la hauteur", value: "insecure", advice: "T’es déjà parfait, [Nom] ! Sois toi, et profite ! 💪" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Comment tu gères un crush secret ?",
+                        choices: [
+                            { text: "Je lui fais un signe discret", value: "chaleureuse", advice: "Ton courage est top, [Nom] ! Continue, t’as une vibe de ouf ! 😎" },
+                            { text: "J’attends qu’il/elle se lance", value: "prudente", advice: "Ta patience est une force, [Nom] ! Un petit pas, et ça décolle ! 🚀" },
+                            { text: "Je rêve de lui/elle en silence", value: "rêveuse", advice: "Rêver, c’est beau, [Nom] ! Ose un geste, ça peut marcher ! ✨" },
+                            { text: "Je stresse, je sais pas quoi faire", value: "insecure", advice: "Respire, [Nom] ! T’es une star, un sourire et t’es lancé ! 💖" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Ton plus beau souvenir d’amour ?",
+                        choices: [
+                            { text: "Un moment qui fait battre le cœur", value: "romantique", advice: "T’es un vrai romantique, [Nom] ! Ces souvenirs sont magiques ! 💖" },
+                            { text: "Une aventure partagée", value: "aventurière", advice: "T’aimes les expériences fortes, [Nom] ! Vis à fond ! 🚴" },
+                            { text: "Un instant simple mais vrai", value: "chaleureuse", advice: "Ta simplicité est magique, [Nom] ! C’est ça, l’amour vrai ! ☀️" },
+                            { text: "J’ai pas encore ce souvenir", value: "insecure", advice: "L’amour arrive, [Nom] ! Chaque jour est une chance de le créer ! 🌟" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Quand l’amour devient sérieux, tu fais quoi ?",
+                        choices: [
+                            { text: "Je m’engage à fond", value: "fidèle", advice: "Ta loyauté est en or, [Nom] ! T’es un roc pour l’amour ! 💎" },
+                            { text: "Je prends mon temps", value: "prudente", advice: "Ta sagesse te guide, [Nom] ! Écoute ton cœur, t’es au top ! 🕊️" },
+                            { text: "Je rêve d’un futur à deux", value: "rêveuse", advice: "Tes rêves sont magnifiques, [Nom] ! Construis-les doucement ! ✨" },
+                            { text: "J’ai peur de me tromper", value: "insecure", advice: "C’est normal, [Nom] ! Fais confiance à ton instinct, t’es sur la bonne voie ! 💖" }
+                        ]
+                    },
+                    {
+                        type: 'qcm',
+                        question: "Qu’est-ce qui te booste dans une relation ?",
+                        choices: [
+                            { text: "Une complicité unique", value: "chaleureuse", advice: "T’es un rayon de soleil, [Nom] ! Ta complicité fait tout ! ☀️" },
+                            { text: "Des défis à relever ensemble", value: "aventurière", advice: "T’aimes l’action, [Nom] ! Trouve ton binôme de feu ! 🚴" },
+                            { text: "Une connexion profonde", value: "romantique", advice: "Ton cœur cherche le vrai, [Nom] ! C’est magnifique, continue ! 💖" },
+                            { text: "J’ai peur de pas être assez", value: "insecure", advice: "T’es plus que assez, [Nom] ! Crois en toi, t’es une étoile ! 🌟" }
+                        ]
+                    }
+                ]
+            };
+
+            // Catégories
+            const categories = {
+                romantique: 0, aventurière: 0, prudente: 0, rêveuse: 0, chaleureuse: 0,
+                fidèle: 0, indépendante: 0, impulsive: 0, insecure: 0
+            };
+
+            // Résultats
+            const results = {
+                romantique: {
+                    title: "Étoile d’Amour 💖",
+                    description: "Ton cœur pulse pour la magie et la passion, [Nom] ! Tu vis l’amour comme une aventure profonde !",
+                    advice: "Rêve grand et ancre-toi dans le présent pour un amour qui dure ! 😍",
+                    shareText: "Je suis une Étoile d’Amour 💖 ! Mon cœur fait des étincelles !"
+                },
+                aventurière: {
+                    title: "Flèche d’Aventure 🚴",
+                    description: "Tu vis l’amour comme un défi excitant, [Nom] ! Ton énergie fait vibrer tout le monde !",
+                    advice: "Trouve ton binôme d’aventure, mais savoure aussi les moments chill ! 🔥",
+                    shareText: "Je suis une Flèche d’Aventure 🚴 ! Prêt à faire des étincelles ?"
+                },
+                prudente: {
+                    title: "Âme Sereine 🕊️",
+                    description: "Tu avances avec sagesse en amour, [Nom] ! Ta réflexion est une force unique !",
+                    advice: "Ta prudence est top, mais ose sortir de ta zone de confort parfois ! 😊",
+                    shareText: "Je suis une Âme Sereine 🕊️ ! Mon cœur avance avec sagesse !"
+                },
+                rêveuse: {
+                    title: "Rêveur d’Étoiles ✨",
+                    description: "Ton monde est fait de rêves d’amour, [Nom] ! Ton imagination est magique !",
+                    advice: "Tes rêves sont puissants, construis-les pas à pas dans la réalité ! 🌌",
+                    shareText: "Je suis un Rêveur d’Étoiles ✨ ! Mes rêves illuminent l’amour !"
+                },
+                chaleureuse: {
+                    title: "Cœur Rayonnant ☀️",
+                    description: "Tu illumines tout avec ta chaleur, [Nom] ! Ton amour est une lumière éclatante !",
+                    advice: "Continue de rayonner, mais prends soin de toi aussi, t’es précieux ! 😎",
+                    shareText: "Je suis un Cœur Rayonnant ☀️ ! Ma chaleur fait fondre les cœurs !"
+                },
+                fidèle: {
+                    title: "Pilier d’Amour 💎",
+                    description: "Ta loyauté est une force rare, [Nom] ! Tu cherches un amour vrai et solide !",
+                    advice: "Ta fidélité est en or, mais assure-toi d’être aimé autant en retour ! 🏆",
+                    shareText: "Je suis un Pilier d’Amour 💎 ! Mon cœur est solide comme un roc !"
+                },
+                indépendante: {
+                    title: "Esprit Libre 🌈",
+                    description: "T’es fort et libre, [Nom] ! L’amour doit respecter ton indépendance !",
+                    advice: "Ta force est incroyable, ouvre ton cœur à un lien qui te complète ! 😊",
+                    shareText: "Je suis un Esprit Libre 🌈 ! Mon cœur vole en toute liberté !"
+                },
+                impulsive: {
+                    title: "Flamme Vive 🔥💥",
+                    description: "Tu vis l’amour avec intensité, [Nom] ! Ta spontanéité met le feu !",
+                    advice: "Respire parfois, un amour stable peut t’étonner ! 💥",
+                    shareText: "Je suis une Flamme Vive 🔥💥 ! Mon cœur met le feu partout !"
+                },
+                insecure: {
+                    title: "Étoile en Route 🌟",
+                    description: "Tu doutes parfois, [Nom], mais ton cœur brille comme une étoile !",
+                    advice: "Crois en toi ! Note trois trucs que t’aimes chez toi ou parle à un pote ! 😎",
+                    shareText: "Je suis une Étoile en Route 🌟 ! Mon cœur brille de mille feux !"
+                }
+            };
+
+            // Badges
+            const badges = [
+                { name: "Étoile d’Amour", condition: (score, skips) => score >= 12, description: "Ton cœur brille comme une étoile, un vrai trésor ! 💛" },
+                { name: "Âme Passionnée", condition: (score, skips) => score >= 8 && skips <= 2, description: "Tu portes l’amour avec fougue, une étoile dans la nuit ! ⭐" },
+                { name: "Maître du Cœur", condition: (score, skips) => skips === 0 && score === 15, description: "T’as capté la magie de l’amour, un vrai pro ! 🏆" }
+            ];
+
+            // Éléments DOM
+            const playerNameInput = document.getElementById('player-name-input');
+            const playerNameSpan = document.getElementById('player-name');
+            const playerCountEl = document.getElementById('player-count');
+            const continueMessageEl = document.getElementById('continue-message');
+            const choicesContainer = document.getElementById('choices-container');
+            const submitAnswer = document.getElementById('submit-answer');
+            const skipButton = document.getElementById('skip-button');
+            const questionTitleEl = document.getElementById('question-title');
+            const questionTextEl = document.getElementById('question-text');
+            const progressTextEl = document.getElementById('progress-text');
+            const progressBarEl = document.getElementById('progress-bar');
+            const questionSectionEl = document.getElementById('question-section');
+            const gameContainer = document.getElementById('game-container');
+            const introScreen = document.getElementById('intro-screen');
+            const startGameButton = document.getElementById('start-game-button');
+            const continueGameButton = document.getElementById('continue-game-button');
+            const resetGameButton = document.getElementById('reset-game-button');
+            const feedbackModal = document.getElementById('feedback-modal');
+            const modalTitleEl = document.getElementById('modal-title');
+            const modalMessageEl = document.getElementById('modal-message');
+            const modalCloseButton = document.getElementById('modal-close-button');
+            const modalRestartButton = document.getElementById('modal-restart-button');
+
+            // État
+            let currentQuestionIndex = 0;
+            let selectedChoice = -1;
+            let skips = 0;
+            let correctAnswers = 0;
+            let currentSeries = null;
+            const totalQuestions = 15;
+            let gameStatus = 'intro';
+            let playerName = '';
+            let playerCount = parseInt(localStorage.getItem('kassy_quiz_player_count')) || 0;
+
+            // Mélanger les questions
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            // Sélectionner série
+            function selectSeries() {
+                const questions = [...questionSeries.A];
+                return shuffleArray(questions);
+            }
+
+            // Sauvegarde
+            const saveState = () => {
+                try {
+                    localStorage.setItem('kassy_quiz_state', JSON.stringify({
+                        currentQuestionIndex,
+                        skips,
+                        correctAnswers,
+                        categories,
+                        playerName,
+                        currentSeries
+                    }));
+                    localStorage.setItem('kassy_quiz_player_count', playerCount);
+                } catch (e) {
+                    console.error('Erreur de sauvegarde:', e);
+                }
+            };
+
+            // Chargement
+            const loadState = () => {
+                try {
+                    const savedState = JSON.parse(localStorage.getItem('kassy_quiz_state'));
+                    if (savedState && savedState.currentQuestionIndex < totalQuestions && savedState.playerName && savedState.currentSeries) {
+                        currentQuestionIndex = savedState.currentQuestionIndex || 0;
+                        skips = savedState.skips || 0;
+                        correctAnswers = savedState.correctAnswers || 0;
+                        playerName = savedState.playerName || '';
+                        Object.assign(categories, savedState.categories || {});
+                        currentSeries = savedState.currentSeries;
+                        playerNameSpan.textContent = playerName;
+                        continueMessageEl.classList.remove('hidden');
+                        continueGameButton.classList.remove('hidden');
+                        resetGameButton.classList.remove('hidden');
+                    } else {
+                        resetState();
+                    }
+                } catch (e) {
+                    resetState();
+                }
+                updatePlayerCount();
+            };
+
+            // Réinitialisation
+            const resetState = () => {
+                currentQuestionIndex = 0;
+                skips = 0;
+                correctAnswers = 0;
+                playerName = '';
+                currentSeries = selectSeries();
+                Object.keys(categories).forEach(key => categories[key] = 0);
+                localStorage.removeItem('kassy_quiz_state');
+            };
+
+            // Mettre à jour compteur
+            const updatePlayerCount = () => {
+                playerCountEl.textContent = `${playerCount} personne${playerCount === 1 ? '' : 's'} ont joué au Quiz d’Amour pour Kassy !`;
+            };
+
+            // Démarrer
+            const startGame = () => {
+                playerName = playerNameInput.value.trim();
+                if (!playerName) {
+                    playerNameInput.classList.add('border-red-500', 'shake');
+                    setTimeout(() => playerNameInput.classList.remove('shake'), 300);
+                    return;
+                }
+                playerCount++;
+                resetState();
+                playerNameSpan.textContent = playerName;
+                currentSeries = selectSeries();
+                gameStatus = 'running';
+                saveState();
+                introScreen.style.opacity = '0';
+                introScreen.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => {
+                    introScreen.classList.add('hidden');
+                    gameContainer.style.opacity = '1';
+                    gameContainer.style.transition = 'opacity 0.5s ease';
+                    updateUI();
+                    initFloatingWords();
+                }, 500);
+            };
+
+            // Continuer
+            const continueGame = () => {
+                gameStatus = 'running';
+                introScreen.style.opacity = '0';
+                introScreen.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => {
+                    introScreen.classList.add('hidden');
+                    gameContainer.style.opacity = '1';
+                    gameContainer.style.transition = 'opacity 0.5s ease';
+                    updateUI();
+                    initFloatingWords();
+                }, 500);
+            };
+
+            // Recommencer (pour l'écran d'intro)
+            const resetGame = () => {
+                playerName = playerNameInput.value.trim();
+                if (!playerName) {
+                    playerNameInput.classList.add('border-red-500', 'shake');
+                    setTimeout(() => playerNameInput.classList.remove('shake'), 300);
+                    return;
+                }
+                playerCount++;
+                resetState();
+                playerNameSpan.textContent = playerName;
+                currentSeries = selectSeries();
+                gameStatus = 'running';
+                saveState();
+                introScreen.style.opacity = '0';
+                introScreen.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => {
+                    introScreen.classList.add('hidden');
+                    gameContainer.style.opacity = '1';
+                    gameContainer.style.transition = 'opacity 0.5s ease';
+                    updateUI();
+                    initFloatingWords();
+                }, 500);
+            };
+
+            // Recommencer depuis la modale de résultat
+            const restartGame = () => {
+                // playAudio(clickSound);
+                playerCount++;
+                resetState();
+                gameStatus = 'intro';
+                playerNameInput.value = '';
+                playerNameSpan.textContent = '';
+                startGameButton.disabled = true;
+                continueGameButton.classList.add('hidden');
+                resetGameButton.classList.add('hidden');
+                continueMessageEl.classList.add('hidden');
+                feedbackModal.classList.add('hidden');
+                feedbackModal.classList.remove('flex');
+                gameContainer.style.opacity = '0';
+                introScreen.style.opacity = '1';
+                introScreen.classList.remove('hidden');
+                saveState();
+                updatePlayerCount();
+                initFloatingWords();
+            };
+
+            // Mettre à jour UI
+            const updateUI = () => {
+                selectedChoice = -1;
+                submitAnswer.disabled = true;
+                if (currentQuestionIndex >= totalQuestions || !currentSeries) {
+                    showResultModal();
+                    return;
+                }
+                if (currentQuestionIndex === 8) {
+                    showMidwayModal();
+                    return;
+                }
+                const question = currentSeries[currentQuestionIndex];
+                questionTitleEl.textContent = `Question ${currentQuestionIndex + 1}/${totalQuestions}`;
+                questionTextEl.textContent = question.question;
+                choicesContainer.innerHTML = '';
+                question.choices.forEach((choice, index) => {
+                    const button = document.createElement('button');
+                    button.classList.add('choice-button');
+                    button.textContent = choice.text;
+                    button.dataset.value = choice.value;
+                    button.setAttribute('aria-label', `Choix ${index + 1}: ${choice.text}`);
+                    button.setAttribute('role', 'button');
+                    button.onclick = () => {
+                        // playAudio(clickSound);
+                        selectChoice(index);
+                    };
+                    choicesContainer.appendChild(button);
+                });
+                progressTextEl.textContent = `Question : ${currentQuestionIndex + 1}/${totalQuestions}`;
+                progressBarEl.style.width = `${((currentQuestionIndex + 1) / totalQuestions) * 100}%`;
+                skipButton.disabled = false;
+                questionSectionEl.classList.remove('hidden');
+                questionSectionEl.style.opacity = '0';
+                setTimeout(() => {
+                    questionSectionEl.style.opacity = '1';
+                    questionSectionEl.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    questionSectionEl.classList.add('question-zoom');
+                }, 50);
+            };
+
+            // Modale à mi-parcours
+            const showMidwayModal = () => {
+                gameStatus = 'paused_modal';
+                modalTitleEl.textContent = "T’es à fond, [Nom] ! 🔥".replace('[Nom]', playerName);
+                modalMessageEl.textContent = `T’as déjà répondu à 8 questions, ${playerName} ! Ta vibe est incroyable, continue de briller ! 🌟`;
+                modalCloseButton.textContent = "Question Suivante";
+                modalRestartButton.classList.add('hidden');
+                modalCloseButton.onclick = () => {
+                    // playAudio(clickSound);
+                    hideModal();
+                    currentQuestionIndex++;
+                    saveState();
+                    setTimeout(updateUI, 100);
+                };
+                feedbackModal.classList.remove('hidden');
+                feedbackModal.classList.add('flex');
+                triggerConfetti(30);
+            };
+
+            // Sélectionner choix
+            const selectChoice = (index) => {
+                selectedChoice = index;
+                const buttons = choicesContainer.getElementsByClassName('choice-button');
+                Array.from(buttons).forEach((btn, i) => {
+                    btn.classList.toggle('selected', i === index);
+                });
+                submitAnswer.disabled = false;
+            };
+
+            // Valider
+            const submitResponse = () => {
+                if (gameStatus !== 'running' || selectedChoice < 0 || !currentSeries || !currentSeries[currentQuestionIndex]) return;
+                // playAudio(clickSound);
+                submitAnswer.disabled = true;
+                const question = currentSeries[currentQuestionIndex];
+                const choice = question.choices[selectedChoice];
+                categories[choice.value] = (categories[choice.value] || 0) + 1;
+                correctAnswers++;
+                triggerConfetti(30);
+                const message = choice.advice.replace('[Nom]', playerName);
+                showSuccessModal("Choix Capté !", message);
+                currentQuestionIndex++;
+                saveState();
+            };
+
+            // Passer
+            const skipQuestion = () => {
+                if (gameStatus !== 'running') return;
+                // playAudio(clickSound);
+                skips++;
+                currentQuestionIndex++;
+                saveState();
+                triggerConfetti(5);
+                showSuccessModal(
+                    "Question Passée",
+                    `Pas de souci, ${playerName} ! Répondre t’aide à briller encore plus ! On continue ? 😎`
+                );
+            };
+
+            // Modale succès
+            const showSuccessModal = (title, message) => {
+                gameStatus = 'paused_modal';
+                modalTitleEl.textContent = title;
+                modalMessageEl.textContent = message;
+                modalCloseButton.textContent = "Question Suivante";
+                modalRestartButton.classList.add('hidden');
+                modalCloseButton.onclick = () => {
+                    // playAudio(clickSound);
+                    hideModal();
+                    setTimeout(updateUI, 100);
+                };
+                feedbackModal.classList.remove('hidden');
+                feedbackModal.classList.add('flex');
+            };
+
+            // Résultat final
+            const showResultModal = () => {
+                gameStatus = 'won';
+                // playAudio(winSound);
+                modalTitleEl.textContent = `💖 La Magie du Cœur de ${playerName} 💖`;
+                modalTitleEl.classList.add('accent-rose');
+                const maxCategory = Object.keys(categories).reduce((a, b) => (categories[a] || 0) > (categories[b] || 0) ? a : b, 'romantique');
+                const result = results[maxCategory] || results.romantique;
+                const score = correctAnswers;
+                const earnedBadges = badges.filter(badge => badge.condition(score, skips)).map(badge => badge.description.replace('[Nom]', playerName));
+                const badgeText = earnedBadges.length > 0
+                    ? `<p class="text-xs sm:text-sm mb-2">Badges : ${earnedBadges.join(', ')}</p>`
+                    : `<p class="text-xs sm:text-sm mb-2">Pas de badge, mais ton cœur est une étoile ! 🌟</p>`;
+                const extraMessage = score < 8 || skips > 3
+                    ? `Encore plus de magie à découvrir, ${playerName} ! Rejoue pour faire péter ton score ! 🚀`
+                    : skips > 0
+                    ? `Avec ${skips} question${skips > 1 ? 's' : ''} passée${skips > 1 ? 's' : ''}, t’as une vibe de feu ! Rejoue pour tout déchirer ! 🔥`
+                    : `Score parfait, ${playerName} ! T’es une légende, ton cœur brille à fond ! 🏆`;
+                const adviceText = maxCategory === 'insecure' || maxCategory === 'impulsive'
+                    ? `${result.advice} Si l’amour semble loin, note trois trucs que t’aimes chez toi ou parle à un pote ! 😎`
+                    : result.advice;
+                modalMessageEl.innerHTML = `
+                    <p class="text-xs sm:text-sm mb-2">Score : ${score}/${totalQuestions} – ${score < 8 ? 'T’es sur la bonne voie !' : 'T’es une légende !'}</p>
+                    ${badgeText}
+                    <p class="text-xs sm:text-sm mb-2">Tu es ${result.title}, ${result.description.replace('[Nom]', playerName)}</p>
+                    <p class="text-xs sm:text-sm mb-2">${adviceText}</p>
+                    <p class="text-xs italic">${extraMessage} Partage ta vibe ou recommence pour plus de magie !</p>
+                `;
+                modalCloseButton.textContent = "Partager sur WhatsApp";
+                modalCloseButton.onclick = () => {
+                    // playAudio(clickSound);
+                    const shareText = encodeURIComponent(`${playerName} a eu ${score}/${totalQuestions} au Quiz d'Amour pour Kassy ! ${result.shareText} Découvre ta vibe : https://yourgame.com/kassy-quiz.html 💖`);
+                    window.location.href = `https://api.whatsapp.com/send?text=${shareText}`;
+                };
+                modalRestartButton.classList.remove('hidden');
+                modalRestartButton.onclick = () => {
+                    // playAudio(clickSound);
+                    restartGame();
+                };
+                feedbackModal.classList.remove('hidden');
+                feedbackModal.classList.add('flex');
+                triggerConfetti(30);
+            };
+
+            // Cacher modale
+            const hideModal = () => {
+                if (gameStatus !== 'won') gameStatus = 'running';
+                feedbackModal.classList.add('hidden');
+                feedbackModal.classList.remove('flex');
+            };
+
+            // Événements
+            playerNameInput.addEventListener('input', () => {
+                startGameButton.disabled = !playerNameInput.value.trim();
+                playerNameInput.classList.remove('border-red-500');
+            });
+            startGameButton.addEventListener('click', () => {
+                // playAudio(clickSound);
+                startGame();
+            });
+            continueGameButton.addEventListener('click', () => {
+                // playAudio(clickSound);
+                continueGame();
+            });
+            resetGameButton.addEventListener('click', () => {
+                // playAudio(clickSound);
+                resetGame();
+            });
+            submitAnswer.addEventListener('click', submitResponse);
+            skipButton.addEventListener('click', skipQuestion);
+            feedbackModal.addEventListener('click', (e) => {
+                if (e.target === feedbackModal && gameStatus === 'paused_modal') {
+                    // playAudio(clickSound);
+                    hideModal();
+                    setTimeout(updateUI, 100);
+                }
+            });
+
+            // Initialisation
+            gameContainer.style.opacity = '0';
+            loadState();
+            updatePlayerCount();
+            initFloatingWords();
+        })();
+    </script>
+</body>
+</html>
